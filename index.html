@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Skyline International Airport</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --navy: #0B1F3A;
+    --navy-mid: #112B50;
+    --sky: #38BDF8;
+    --sky-dim: #0ea5e9;
+    --gold: #F59E0B;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--navy); color: #fff; margin: 0; }
+  h1,h2,h3,.font-display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.05em; }
+
+  /* Nav */
+  nav { position: fixed; top: 0; width: 100%; z-index: 100; background: rgba(11,31,58,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(56,189,248,0.15); }
+  .nav-link { color: rgba(255,255,255,0.7); transition: color 0.2s; font-size: 0.875rem; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; }
+  .nav-link:hover { color: var(--sky); }
+
+  /* Hero */
+  #hero { background: linear-gradient(135deg, #0B1F3A 0%, #112B50 50%, #0B1F3A 100%); position: relative; overflow: hidden; }
+  #hero::before { content:''; position:absolute; inset:0; background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%2338BDF8' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+  .runway-line { position:absolute; bottom:0; left:0; right:0; height:4px; background: repeating-linear-gradient(90deg, var(--gold) 0, var(--gold) 40px, transparent 40px, transparent 80px); opacity:0.4; }
+
+  /* Flight board */
+  .status-badge { display:inline-block; padding:2px 10px; border-radius:9999px; font-size:0.75rem; font-weight:600; letter-spacing:0.04em; }
+  .status-ontime    { background:rgba(34,197,94,0.15); color:#4ade80; }
+  .status-delayed   { background:rgba(234,179,8,0.15);  color:#facc15; }
+  .status-boarding  { background:rgba(56,189,248,0.15); color:#38bdf8; }
+  .status-departed  { background:rgba(148,163,184,0.12);color:#94a3b8; }
+  .status-cancelled { background:rgba(239,68,68,0.15);  color:#f87171; }
+  .tab-btn { padding:8px 24px; border-radius:9999px; font-weight:600; font-size:0.875rem; transition:all 0.2s; cursor:pointer; letter-spacing:0.04em; }
+  .tab-active { background:var(--sky); color:var(--navy); }
+  .tab-inactive { background:transparent; color:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.15); }
+  .flight-row { transition:background 0.15s; }
+  .flight-row:hover { background:rgba(56,189,248,0.06); }
+
+  /* Services */
+  .service-card { background:rgba(255,255,255,0.04); border:1px solid rgba(56,189,248,0.12); border-radius:16px; transition:all 0.2s; cursor:default; }
+  .service-card:hover { background:rgba(56,189,248,0.08); border-color:rgba(56,189,248,0.35); transform:translateY(-4px); }
+
+  /* Terminal cards */
+  .terminal-card { background: linear-gradient(135deg, rgba(17,43,80,0.9) 0%, rgba(11,31,58,0.9) 100%); border:1px solid rgba(56,189,248,0.18); border-radius:20px; }
+
+  /* Stats */
+  #stats { background: linear-gradient(90deg, var(--navy-mid), #0c2444, var(--navy-mid)); border-top:1px solid rgba(56,189,248,0.15); border-bottom:1px solid rgba(56,189,248,0.15); }
+
+  /* Scrollbar */
+  .board-wrap { overflow-x:auto; }
+  .board-wrap::-webkit-scrollbar { height:4px; }
+  .board-wrap::-webkit-scrollbar-thumb { background:rgba(56,189,248,0.3); border-radius:4px; }
+
+  /* Hamburger */
+  #mobile-menu { display:none; }
+  #mobile-menu.open { display:block; }
+
+  /* Plane float animation */
+  @keyframes float { 0%,100%{transform:translateY(0) rotate(-5deg);} 50%{transform:translateY(-18px) rotate(-5deg);} }
+  .plane-float { animation: float 6s ease-in-out infinite; }
+
+  /* Counter animation handled by JS */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(24px);} to{opacity:1;transform:translateY(0);} }
+  .fade-up { animation: fadeUp 0.7s ease both; }
+  .fade-up-2 { animation: fadeUp 0.7s 0.15s ease both; }
+  .fade-up-3 { animation: fadeUp 0.7s 0.3s ease both; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
+    <a href="#hero" class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--sky)">
+        <i class="fa-solid fa-plane text-sm" style="color:var(--navy)"></i>
+      </div>
+      <div>
+        <div class="font-display text-xl leading-none" style="color:var(--sky)">SKYLINE</div>
+        <div class="text-xs leading-none" style="color:rgba(255,255,255,0.45);letter-spacing:0.1em">INTERNATIONAL AIRPORT</div>
+      </div>
+    </a>
+    <div class="hidden md:flex items-center gap-8">
+      <a href="#flights" class="nav-link">Flights</a>
+      <a href="#terminals" class="nav-link">Terminals</a>
+      <a href="#services" class="nav-link">Services</a>
+      <a href="#contact" class="nav-link">Contact</a>
+      <a href="#" class="tab-btn tab-active text-sm" style="padding:8px 20px;">Book Parking</a>
+    </div>
+    <button id="hamburger" class="md:hidden text-white focus:outline-none" onclick="toggleMenu()">
+      <i class="fa-solid fa-bars text-xl"></i>
+    </button>
+  </div>
+  <div id="mobile-menu" class="md:hidden px-4 pb-4 flex flex-col gap-3">
+    <a href="#flights" class="nav-link block py-1" onclick="toggleMenu()">Flights</a>
+    <a href="#terminals" class="nav-link block py-1" onclick="toggleMenu()">Terminals</a>
+    <a href="#services" class="nav-link block py-1" onclick="toggleMenu()">Services</a>
+    <a href="#contact" class="nav-link block py-1" onclick="toggleMenu()">Contact</a>
+    <a href="#" class="tab-btn tab-active inline-block text-center mt-1">Book Parking</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero" class="min-h-screen flex flex-col justify-center items-center text-center px-4 pt-20">
+  <div class="runway-line"></div>
+  <div class="plane-float mb-6 text-6xl" style="color:var(--sky)"><i class="fa-solid fa-plane-departure"></i></div>
+  <h1 class="font-display fade-up" style="font-size:clamp(3rem,10vw,7rem);line-height:1;color:#fff;">YOUR GATEWAY<br><span style="color:var(--sky)">TO THE WORLD</span></h1>
+  <p class="fade-up-2 mt-4 text-lg max-w-xl" style="color:rgba(255,255,255,0.6);">180+ destinations. 60+ airlines. Seamless journeys from Skyline International Airport.</p>
+
+  <!-- Search Bar -->
+  <div class="fade-up-3 mt-10 w-full max-w-4xl bg-white bg-opacity-5 border border-white border-opacity-10 rounded-2xl p-5 backdrop-blur-sm">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="flex flex-col gap-1">
+        <label class="text-xs uppercase tracking-widest" style="color:var(--sky)">From</label>
+        <input type="text" placeholder="Origin city" value="Skyline (SKY)" class="rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#fff;"/>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="text-xs uppercase tracking-widest" style="color:var(--sky)">To</label>
+        <input type="text" placeholder="Destination city" class="rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#fff;"/>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="text-xs uppercase tracking-widest" style="color:var(--sky)">Date</label>
+        <input type="date" class="rounded-xl px-4 py-3 text-sm font-medium focus:outline-none focus:ring-2" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#fff;color-scheme:dark;"/>
+      </div>
+      <button class="rounded-xl px-6 py-3 font-bold text-sm tracking-wider mt-auto transition-all hover:opacity-90 active:scale-95" style="background:var(--sky);color:var(--navy);">
+        <i class="fa-solid fa-magnifying-glass mr-2"></i>SEARCH FLIGHTS
+      </button>
+    </div>
+  </div>
+  <div class="mt-12 mb-8 flex gap-10 flex-wrap justify-center" style="color:rgba(255,255,255,0.35);font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;">
+    <span><i class="fa-solid fa-wifi mr-1" style="color:var(--sky)"></i>Free Wi-Fi</span>
+    <span><i class="fa-solid fa-utensils mr-1" style="color:var(--sky)"></i>80+ Dining</span>
+    <span><i class="fa-solid fa-shield-halved mr-1" style="color:var(--sky)"></i>Fast Security</span>
+    <span><i class="fa-solid fa-train mr-1" style="color:var(--sky)"></i>Rail Link</span>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats">
+  <div class="max-w-5xl mx-auto px-4 py-14 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+    <div><div class="font-display text-5xl" style="color:var(--sky)" data-target="180" id="s1">0</div><div class="text-sm mt-1" style="color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;">Destinations</div></div>
+    <div><div class="font-display text-5xl" style="color:var(--sky)" data-target="400" id="s2">0</div><div class="text-sm mt-1" style="color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;">Daily Flights</div></div>
+    <div><div class="font-display text-5xl" style="color:var(--sky)" data-target="60" id="s3">0</div><div class="text-sm mt-1" style="color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;">Airlines</div></div>
+    <div><div class="font-display text-5xl" style="color:var(--sky)" data-target="3" id="s4">0</div><div class="text-sm mt-1" style="color:rgba(255,255,255,0.5);letter-spacing:0.08em;text-transform:uppercase;">Terminals</div></div>
+  </div>
+</section>
+
+<!-- FLIGHTS -->
+<section id="flights" class="py-20 px-4 max-w-7xl mx-auto">
+  <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h2 class="font-display text-4xl" style="color:#fff;">LIVE FLIGHT BOARD</h2>
+      <p class="text-sm mt-1" style="color:rgba(255,255,255,0.4);">Updated in real time &mdash; <span id="clock" style="color:var(--sky)"></span></p>
+    </div>
+    <div class="flex gap-2">
+      <button class="tab-btn tab-active" id="tab-dep" onclick="switchTab('departures')">Departures</button>
+      <button class="tab-btn tab-inactive" id="tab-arr" onclick="switchTab('arrivals')">Arrivals</button>
+    </div>
+  </div>
+  <div class="board-wrap rounded-2xl overflow-hidden border" style="border-color:rgba(56,189,248,0.15);">
+    <table class="w-full text-sm" style="min-width:640px;">
+      <thead>
+        <tr style="background:rgba(56,189,248,0.1);border-bottom:1px solid rgba(56,189,248,0.15);">
+          <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-widest" style="color:var(--sky)">Flight</th>
+          <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-widest" style="color:var(--sky)">Airline</th>
+          <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-widest" style="color:var(--sky)" id="col-dest">Destination</th>
+          <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-widest" style="color:var(--sky)">Scheduled</th>
+          <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-widest" style="color:var(--sky)">Terminal</th>
+          <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-widest" style="color:var(--sky)">Gate</th>
+          <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-widest" style="color:var(--sky)">Status</th>
+        </tr>
+      </thead>
+      <tbody id="flight-tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- TERMINALS -->
+<section id="terminals" class="py-20 px-4 max-w-7xl mx-auto">
+  <h2 class="font-display text-4xl mb-2" style="color:#fff;">TERMINAL GUIDE</h2>
+  <p class="text-sm mb-10" style="color:rgba(255,255,255,0.4);">Find your gate, lounge, and amenities</p>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="terminal-card p-7">
+      <div class="font-display text-6xl mb-4" style="color:var(--sky)">A</div>
+      <h3 class="text-lg font-semibold mb-1">International — Long Haul</h3>
+      <p class="text-xs mb-5" style="color:rgba(255,255,255,0.4);">Gates A1 – A32</p>
+      <ul class="space-y-2 text-sm" style="color:rgba(255,255,255,0.7);">
+        <li><i class="fa-solid fa-plane-up w-5 mr-2" style="color:var(--sky)"></i>Emirates, British Airways, Qatar</li>
+        <li><i class="fa-solid fa-couch w-5 mr-2" style="color:var(--sky)"></i>3 Premium Lounges</li>
+        <li><i class="fa-solid fa-utensils w-5 mr-2" style="color:var(--sky)"></i>24 Restaurants & Cafés</li>
+        <li><i class="fa-solid fa-bag-shopping w-5 mr-2" style="color:var(--sky)"></i>Duty-Free & Luxury Retail</li>
+        <li><i class="fa-solid fa-hotel w-5 mr-2" style="color:var(--sky)"></i>Transit Hotel</li>
+      </ul>
+    </div>
+    <div class="terminal-card p-7">
+      <div class="font-display text-6xl mb-4" style="color:var(--gold)">B</div>
+      <h3 class="text-lg font-semibold mb-1">International — Mid Haul</h3>
+      <p class="text-xs mb-5" style="color:rgba(255,255,255,0.4);">Gates B1 – B24</p>
+      <ul class="space-y-2 text-sm" style="color:rgba(255,255,255,0.7);">
+        <li><i class="fa-solid fa-plane-up w-5 mr-2" style="color:var(--gold)"></i>Lufthansa, Air France, KLM</li>
+        <li><i class="fa-solid fa-couch w-5 mr-2" style="color:var(--gold)"></i>2 Business Lounges</li>
+        <li><i class="fa-solid fa-utensils w-5 mr-2" style="color:var(--gold)"></i>16 Dining Options</li>
+        <li><i class="fa-solid fa-bag-shopping w-5 mr-2" style="color:var(--gold)"></i>Shopping Arcade</li>
+        <li><i class="fa-solid fa-spa w-5 mr-2" style="color:var(--gold)"></i>Wellness & Spa Center</li>
+      </ul>
+    </div>
+    <div class="terminal-card p-7">
+      <div class="font-display text-6xl mb-4" style="color:#a78bfa">C</div>
+      <h3 class="text-lg font-semibold mb-1">Domestic & Regional</h3>
+      <p class="text-xs mb-5" style="color:rgba(255,255,255,0.4);">Gates C1 – C18</p>
+      <ul class="space-y-2 text-sm" style="color:rgba(255,255,255,0.7);">
+        <li><i class="fa-solid fa-plane-up w-5 mr-2" style="color:#a78bfa"></i>SkyConnect, NoviaAir, FlyFast</li>
+        <li><i class="fa-solid fa-couch w-5 mr-2" style="color:#a78bfa"></i>1 Lounge</li>
+        <li><i class="fa-solid fa-utensils w-5 mr-2" style="color:#a78bfa"></i>10 Quick-Serve Outlets</li>
+        <li><i class="fa-solid fa-bag-shopping w-5 mr-2" style="color:#a78bfa"></i>Convenience Stores</li>
+        <li><i class="fa-solid fa-car-side w-5 mr-2" style="color:#a78bfa"></i>Express Car Rental Desk</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" class="py-20 px-4 max-w-7xl mx-auto">
+  <h2 class="font-display text-4xl mb-2" style="color:#fff;">AIRPORT SERVICES</h2>
+  <p class="text-sm mb-10" style="color:rgba(255,255,255,0.4);">Everything you need for a seamless journey</p>
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-square-parking text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Parking</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">Short & long stay</div>
+    </div>
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-wifi text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Free Wi-Fi</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">Airport-wide</div>
+    </div>
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-money-bill-transfer text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Currency</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">Exchange & ATMs</div>
+    </div>
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-suitcase-rolling text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Baggage</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">Storage & wrap</div>
+    </div>
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-couch text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Lounges</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">6 premium spaces</div>
+    </div>
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-car text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Car Rental</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">All major brands</div>
+    </div>
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-accessibility text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Accessibility</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">Full assistance</div>
+    </div>
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-hospital text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Medical</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">24/7 clinic</div>
+    </div>
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-baby text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Family Zone</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">Play & nursing</div>
+    </div>
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-train text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Rail Link</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">City center 20 min</div>
+    </div>
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-shield-halved text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Security</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">Fast-track lanes</div>
+    </div>
+    <div class="service-card p-6 text-center">
+      <i class="fa-solid fa-headset text-3xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold text-sm">Info Desk</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.4);">All terminals</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="py-20 px-4 max-w-5xl mx-auto">
+  <h2 class="font-display text-4xl mb-2 text-center" style="color:#fff;">GET IN TOUCH</h2>
+  <p class="text-center text-sm mb-10" style="color:rgba(255,255,255,0.4);">Our team is available 24/7</p>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-12">
+    <div class="terminal-card p-6 text-center">
+      <i class="fa-solid fa-phone-volume text-2xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold mb-1">Call Us</div>
+      <div class="text-sm" style="color:rgba(255,255,255,0.6);">+1 (800) SKY-LINE</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.35);">24/7 Support</div>
+    </div>
+    <div class="terminal-card p-6 text-center">
+      <i class="fa-solid fa-envelope text-2xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold mb-1">Email</div>
+      <div class="text-sm" style="color:rgba(255,255,255,0.6);">info@skylineairport.com</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.35);">Response within 2 hrs</div>
+    </div>
+    <div class="terminal-card p-6 text-center">
+      <i class="fa-solid fa-location-dot text-2xl mb-3" style="color:var(--sky)"></i>
+      <div class="font-semibold mb-1">Address</div>
+      <div class="text-sm" style="color:rgba(255,255,255,0.6);">1 Airport Boulevard</div>
+      <div class="text-xs mt-1" style="color:rgba(255,255,255,0.35);">Skyline City, SC 10001</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer style="background:#060f1c;border-top:1px solid rgba(56,189,248,0.1);">
+  <div class="max-w-7xl mx-auto px-4 py-12">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-10">
+      <div>
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background:var(--sky)"><i class="fa-solid fa-plane text-xs" style="color:var(--navy)"></i></div>
+          <span class="font-display text-lg" style="color:var(--sky)">SKYLINE</span>
+        </div>
+        <p class="text-xs leading-relaxed" style="color:rgba(255,255,255,0.35);">Skyline International Airport — connecting people, cultures, and commerce across the globe since 1974.</p>
+        <div class="flex gap-4 mt-4">
+          <a href="#" class="nav-link text-lg hover:text-sky-400"><i class="fa-brands fa-x-twitter"></i></a>
+          <a href="#" class="nav-link text-lg hover:text-sky-400"><i class="fa-brands fa-facebook"></i></a>
+          <a href="#" class="nav-link text-lg hover:text-sky-400"><i class="fa-brands fa-instagram"></i></a>
+          <a href="#" class="nav-link text-lg hover:text-sky-400"><i class="fa-brands fa-youtube"></i></a>
+        </div>
+      </div>
+      <div>
+        <div class="text-xs font-bold uppercase tracking-widest mb-4" style="color:var(--sky)">Flights</div>
+        <ul class="space-y-2 text-sm" style="color:rgba(255,255,255,0.45);">
+          <li><a href="#" class="hover:text-white transition-colors">Departures</a></li>
+          <li><a href="#" class="hover:text-white transition-colors">Arrivals</a></li>
+          <li><a href="#" class="hover:text-white transition-colors">Flight Status</a></li>
+          <li><a href="#" class="hover:text-white transition-colors">Airlines</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="text-xs font-bold uppercase tracking-widest mb-4" style="color:var(--sky)">Terminals</div>
+        <ul class="space-y-2 text-sm" style="color:rgba(255,255,255,0.45);">
+          <li><a href="#" class="hover:text-white transition-colors">Terminal A</a></li>
+          <li><a href="#" class="hover:text-white transition-colors">Terminal B</a></li>
+          <li><a href="#" class="hover:text-white transition-colors">Terminal C</a></li>
+          <li><a href="#" class="hover:text-white transition-colors">Airport Map</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="text-xs font-bold uppercase tracking-widest mb-4" style="color:var(--sky)">Passengers</div>
+        <ul class="space-y-2 text-sm" style="color:rgba(255,255,255,0.45);">
+          <li><a href="#" class="hover:text-white transition-colors">Parking</a></li>
+          <li><a href="#" class="hover:text-white transition-colors">Transport</a></li>
+          <li><a href="#" class="hover:text-white transition-colors">Special Assistance</a></li>
+          <li><a href="#" class="hover:text-white transition-colors">Lost & Found</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs" style="border-color:rgba(255,255,255,0.08);color:rgba(255,255,255,0.3);">
+      <span>&copy; 2026 Skyline International Airport Authority. All rights reserved.</span>
+      <div class="flex gap-6">
+        <a href="#" class="hover:text-white transition-colors">Privacy</a>
+        <a href="#" class="hover:text-white transition-colors">Terms</a>
+        <a href="#" class="hover:text-white transition-colors">Cookies</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ---- FLIGHT DATA ----
+const departures = [
+  { flight:'SK 101', airline:'SkyConnect',  dest:'New York (JFK)',       time:'06:30', terminal:'A', gate:'A12', status:'departed'  },
+  { flight:'QA 207', airline:'Qatar Airways',dest:'Doha (DOH)',           time:'07:15', terminal:'A', gate:'A4',  status:'boarding'  },
+  { flight:'LH 440', airline:'Lufthansa',   dest:'Frankfurt (FRA)',       time:'08:00', terminal:'B', gate:'B9',  status:'ontime'    },
+  { flight:'EK 512', airline:'Emirates',    dest:'Dubai (DXB)',           time:'09:45', terminal:'A', gate:'A21', status:'boarding'  },
+  { flight:'AF 882', airline:'Air France',  dest:'Paris (CDG)',           time:'10:20', terminal:'B', gate:'B3',  status:'delayed'   },
+  { flight:'BA 304', airline:'British Airways',dest:'London (LHR)',       time:'11:00', terminal:'A', gate:'A8',  status:'ontime'    },
+  { flight:'NV 015', airline:'NoviaAir',    dest:'Lagos (LOS)',           time:'12:30', terminal:'C', gate:'C7',  status:'ontime'    },
+  { flight:'KL 773', airline:'KLM',         dest:'Amsterdam (AMS)',       time:'13:55', terminal:'B', gate:'B16', status:'ontime'    },
+  { flight:'FF 088', airline:'FlyFast',     dest:'Accra (ACC)',           time:'15:10', terminal:'C', gate:'C2',  status:'cancelled' },
+  { flight:'SK 220', airline:'SkyConnect',  dest:'Nairobi (NBO)',         time:'16:40', terminal:'C', gate:'C14', status:'ontime'    },
+];
+const arrivals = [
+  { flight:'SK 100', airline:'SkyConnect',  dest:'New York (JFK)',       time:'05:50', terminal:'A', gate:'A11', status:'departed'  },
+  { flight:'EK 511', airline:'Emirates',    dest:'Dubai (DXB)',           time:'06:10', terminal:'A', gate:'A20', status:'ontime'    },
+  { flight:'BA 303', airline:'British Airways',dest:'London (LHR)',       time:'07:30', terminal:'A', gate:'A7',  status:'boarding'  },
+  { flight:'LH 441', airline:'Lufthansa',   dest:'Frankfurt (FRA)',       time:'08:55', terminal:'B', gate:'B10', status:'delayed'   },
+  { flight:'QA 206', airline:'Qatar Airways',dest:'Doha (DOH)',           time:'09:20', terminal:'A', gate:'A5',  status:'ontime'    },
+  { flight:'KL 772', airline:'KLM',         dest:'Amsterdam (AMS)',       time:'11:40', terminal:'B', gate:'B15', status:'ontime'    },
+  { flight:'AF 881', airline:'Air France',  dest:'Paris (CDG)',           time:'12:05', terminal:'B', gate:'B4',  status:'ontime'    },
+  { flight:'NV 014', airline:'NoviaAir',    dest:'Lagos (LOS)',           time:'13:25', terminal:'C', gate:'C6',  status:'boarding'  },
+  { flight:'FF 087', airline:'FlyFast',     dest:'Accra (ACC)',           time:'14:50', terminal:'C', gate:'C1',  status:'ontime'    },
+  { flight:'SK 219', airline:'SkyConnect',  dest:'Nairobi (NBO)',         time:'16:00', terminal:'C', gate:'C13', status:'cancelled' },
+];
+
+const statusMap = {
+  ontime:    ['status-ontime',    'On Time'],
+  boarding:  ['status-boarding',  'Boarding'],
+  delayed:   ['status-delayed',   'Delayed'],
+  departed:  ['status-departed',  'Departed'],
+  cancelled: ['status-cancelled', 'Cancelled'],
+};
+
+let currentTab = 'departures';
+
+function renderFlights(data, type) {
+  const col = document.getElementById('col-dest');
+  col.textContent = type === 'departures' ? 'Destination' : 'Origin';
+  const tbody = document.getElementById('flight-tbody');
+  tbody.innerHTML = data.map(f => {
+    const [cls, label] = statusMap[f.status];
+    return `<tr class="flight-row border-b" style="border-color:rgba(255,255,255,0.05);">
+      <td class="px-4 py-3 font-mono font-bold text-sm" style="color:var(--sky)">${f.flight}</td>
+      <td class="px-4 py-3 text-sm" style="color:rgba(255,255,255,0.8)">${f.airline}</td>
+      <td class="px-4 py-3 text-sm font-medium">${f.dest}</td>
+      <td class="px-4 py-3 font-mono text-sm">${f.time}</td>
+      <td class="px-4 py-3 text-sm text-center font-bold" style="color:rgba(255,255,255,0.6)">${f.terminal}</td>
+      <td class="px-4 py-3 text-sm font-semibold" style="color:var(--gold)">${f.gate}</td>
+      <td class="px-4 py-3"><span class="status-badge ${cls}">${label}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('tab-dep').className = 'tab-btn ' + (tab === 'departures' ? 'tab-active' : 'tab-inactive');
+  document.getElementById('tab-arr').className = 'tab-btn ' + (tab === 'arrivals' ? 'tab-active' : 'tab-inactive');
+  renderFlights(tab === 'departures' ? departures : arrivals, tab);
+}
+
+// ---- CLOCK ----
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ---- COUNTERS ----
+function animateCounter(el, target, duration) {
+  let start = 0; const step = Math.ceil(target / (duration / 30));
+  const timer = setInterval(() => {
+    start = Math.min(start + step, target);
+    el.textContent = start + '+';
+    if (start >= target) { el.textContent = target + '+'; clearInterval(timer); }
+  }, 30);
+}
+window.addEventListener('load', () => {
+  animateCounter(document.getElementById('s1'), 180, 1200);
+  animateCounter(document.getElementById('s2'), 400, 1400);
+  animateCounter(document.getElementById('s3'), 60, 1000);
+  document.getElementById('s4').textContent = '3';
+});
+
+// ---- MOBILE MENU ----
+function toggleMenu() {
+  document.getElementById('mobile-menu').classList.toggle('open');
+}
+
+// ---- INIT ----
+renderFlights(departures, 'departures');
+</script>
+</body>
+</html>
